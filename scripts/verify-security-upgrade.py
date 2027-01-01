@@ -51,13 +51,16 @@ def snapshot(browser, base, route, size, root, label):
                     page.evaluate("async () => { await tf.setBackend('cpu'); await tf.ready(); }")
                     page.locator('#file').set_input_files({'name':'fixture.png','mimeType':'image/png','buffer':PNG})
                     page.wait_for_function("document.getElementById('img').complete && document.getElementById('img').naturalWidth>0 && !document.getElementById('modelrun').disabled")
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Uploaded preview causes horizontal overflow'
                     page.locator('#modelrun').click()
                     page.wait_for_function("document.getElementById('throw').textContent.startsWith('The Predictions') || document.getElementById('throw').textContent.startsWith('Unable')",timeout=180000)
                     text=page.locator('#throw').inner_text()
                     assert text.startswith('The Predictions'),text
                     scores=re.findall(r' : ([0-9.eE+-]+)',text)
                     assert len(scores)==3 and all(0<=float(s)<=1 for s in scores),text
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Inference results cause horizontal overflow'
                     fingerprint['real_inference']=True
+                    fingerprint['inference_overflow']=page.evaluate('Math.max(0, document.documentElement.scrollWidth-innerWidth)')
                     page.screenshot(path=str(out/f'{route}-{w}-predictions.png'),full_page=True,animations='disabled')
                     page.get_by_role('button',name='Clear Screen').click()
                     page.wait_for_function("document.getElementById('modelrun').disabled && !document.getElementById('throw').textContent")
@@ -87,7 +90,7 @@ def main():
                             assert a[field]==b[field],f'Changed {field}'
                         assert b['overflow']<=a['overflow']+1,'Increased overflow'
                         assert not b['errors'], f"Candidate errors: {b['errors']}"
-                        report['comparisons'].append({'route':route,'width':size[0],'baseline_overflow':a['overflow'],'candidate_overflow':b['overflow'],'menu_passed':b['menu_passed'],'real_inference':b.get('real_inference',False),'baseline_errors':a['errors']})
+                        report['comparisons'].append({'route':route,'width':size[0],'baseline_overflow':a['overflow'],'candidate_overflow':b['overflow'],'menu_passed':b['menu_passed'],'real_inference':b.get('real_inference',False),'inference_overflow':b.get('inference_overflow'),'baseline_errors':a['errors']})
                     except Exception as e:
                         report['failures'].append({'route':route,'width':size[0],'error':str(e)})
             browser.close()

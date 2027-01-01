@@ -66,7 +66,9 @@
 					img.height = "550";
 					img.width = "500";
 					img.src = URL.createObjectURL(event.target.files[0]);
-					document.getElementById('img').removeAttribute('style');
+					img.removeAttribute('style');
+                    // Keep uploaded previews inside the viewport without changing desktop size.
+                    img.style.maxWidth = '100%';
 					document.getElementById('modelrun').removeAttribute('disabled');
 				};
 
