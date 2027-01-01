@@ -6,8 +6,8 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="stylesheet" href="assets/css/main.css" />
-		<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"> </script>
-		<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@1.0.0"> </script> 
+		<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" integrity="sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre" crossorigin="anonymous"> </script>
+		<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" integrity="sha384-oBAqwJ0tv9zzKlbIZyBhhXlEvU/PMrSMqDyOHlEZVC8xWHx4yPySuS7vRikRcYFq" crossorigin="anonymous"> </script>
 	</head>
 	
 	<body class="subpage">
@@ -72,19 +72,27 @@
 
 				// const img = document.getElementById('img');
 				
-				window.runModel = async function (){
-				const outp = document.getElementById('throw');
-				mobilenet.load().then(model => {
-					model.classify(img).then(predictions => {
-						console.log(predictions);
-						outp.innerHTML = "The Predictions for the Uploaded Image are"
-						for(var i = 0; i<predictions.length; i++){
-							outp.innerHTML += " <br/>" + predictions[i].className + " : " + predictions[i].probability;
-						}
-					});
-				});
-				};
-				
+				window.runModel = async function () {
+                    const output = document.getElementById('throw');
+                    const image = document.getElementById('img');
+                    output.textContent = 'Running model…';
+                    try {
+                        if (!image.complete) await image.decode();
+                        const model = await mobilenet.load({version: 1, alpha: 1});
+                        const predictions = await model.classify(image);
+                        output.textContent = 'The Predictions for the Uploaded Image are';
+                        for (const prediction of predictions) {
+                            output.append(document.createElement('br'));
+                            output.append(document.createTextNode(prediction.className + ' : ' + prediction.probability));
+                        }
+                    } catch (error) {
+                        console.error('Image classification failed:', error);
+                        output.textContent = 'Unable to classify this image. Please try again.';
+                        document.getElementById('modelrun').disabled = false;
+                    }
+                };
+
+
 				function Clean(){
 				//document.getElementById('img').innerHTML = '';
 				//document.getElementById('img').setAttribute('style');
